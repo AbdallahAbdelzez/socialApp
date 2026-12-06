@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+config/
+uploads/
+
+# Build
+dist/
+dist-ssr/
+
+# Environment Variables
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# Editor
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
