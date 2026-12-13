@@ -9,7 +9,9 @@ import { promisify } from "node:util"
 import { pipeline } from "node:stream"
 import s3Services from "../../utls/aws/s3.services"
 import { validation } from "../../middlleware/validation.middleWare"
-import { resetPassSchema } from "./user.validation"
+import { loginSchema, resetPassSchema, sendFriendRequestSchema, signUpSchema } from "./user.validation"
+import { Types } from "mongoose"
+import { fileCheck } from "../../utls/multer/fileCheck"
 
 
 const createWritePipe = promisify(pipeline)
@@ -35,17 +37,20 @@ export const routes = {
     logoutFromAllDevices: "/logout-from-all-devices", //POST
     logoutFroumOneDevice: "/logout-from-one-device", //POST
     resentConfirmEmailOtp: "/resent-confirm-email-otp", //POST
+    sendFriendRequest: "/friend-request", //POST
+    listFriendRequest: "/friend-request", //GET
+    friendReqRes: "/friend-request", //PATCH
 }
 
 
-router.post(routes.signup, successRes(async (req, res) => {
+router.post(routes.signup, validation(signUpSchema), successRes(async (req, res) => {
     const { body } = req
     const { data } = await userService.signupService(body)
     return {
         data
     }
 }))
-router.post(routes.login, successRes(async (req, res) => {
+router.post(routes.login, validation(loginSchema), successRes(async (req, res) => {
     const { identifier, password } = req.body
     const { data } = await userService.loginServices({ identifier, password })
     return {
@@ -133,6 +138,7 @@ router.post(routes.resentConfirmEmailOtp, successRes(async (req, res) => {
 router.patch(routes.profileImageLocal,
     auth,
     uploadeFile({ storgeType: StorageTypeEnum.HARD }).single("image"),
+    fileCheck(StorageTypeEnum.HARD ),
     successRes(async (req, res) => {
         if (!req.file) {
             throw new BadRequestEXception("image is required")
@@ -151,6 +157,7 @@ router.patch(routes.profileImageLocal,
 router.patch(routes.profileImage,
     auth,
     uploadeFile({ storgeType: StorageTypeEnum.MEMORY }).single("image"),
+    fileCheck(StorageTypeEnum.MEMORY),
     successRes(async (req, res) => {
         if (!req.file) {
             throw new BadRequestEXception("image is required")
@@ -164,6 +171,7 @@ router.patch(routes.profileImage,
 router.patch(routes.uploadeMultiFile,
     auth,
     uploadeFile({ storgeType: StorageTypeEnum.MEMORY }).array("image"),
+    fileCheck(StorageTypeEnum.MEMORY),
     successRes(async (req, res) => {
         if (!req.files?.length) {
             throw new BadRequestEXception("image is required")
@@ -206,6 +214,39 @@ router.get(routes.largeFile,
         }
     )
 )
+
+router.route(routes.sendFriendRequest)
+    .post(
+        auth,
+        validation(sendFriendRequestSchema),
+        successRes(async (req, res) => {
+            const { data } = await userService.sendFriendRequest(req.user?._id as Types.ObjectId, req.body.to)
+
+            return {
+                data
+            }
+        })
+    )
+    .get(
+        auth,
+        successRes(async (req, res) => {
+            const { data } = await userService.listFriendRequest(req.user?._id as Types.ObjectId)
+
+            return {
+                data
+            }
+        })
+    ).patch(
+        auth,
+        successRes(async (req, res) => {
+            const userId = req.user?._id as Types.ObjectId
+            const { friendReq, status } = req.body
+            const { data } = await userService.friendRequestResponse(userId, friendReq, status)
+            return {
+                data
+            }
+        })
+    )
 
 
 

@@ -7,7 +7,7 @@ import { sendEmail } from "../../utls/email/sendEmail";
 import { AppError, BadRequestEXception, NotFoundEXception, UnAuthorizedEXception } from "../../utls/error.handel";
 import { attempsBlockCountKey, attempsBlockKey, attempsKey, confirmEmailKey, forgetPassKey, resendOtpKey, userPrefixKey, userSessionJwtIdKey, userSessionJwtIdPrefixKey } from "../../utls/redis.services";
 import { compareHash, createHash } from "../../utls/scurity/hash";
-import { IUser, ProviderEnum, type HUser } from "./user.types";
+import { FriendRequestEnum, IUser, ProviderEnum, type HUser } from "./user.types";
 import type { loginData, signUpData } from "./user.validation";
 import jwt from "jsonwebtoken";
 import { ACCESS_TOKEN_SECRET, CLIENT_ID, REFRESH_TOKEN_SECRET } from "../../config/config";
@@ -16,6 +16,7 @@ import { decodeToken, TokenEnum } from "../../middlleware/auth.middleware";
 import s3Services from "../../utls/aws/s3.services";
 import { OAuth2Client } from "google-auth-library";
 import { Types } from "mongoose";
+import { FriendRequestRepo } from "../../DB/repo/friendRequest.repo";
 const googlClient = new OAuth2Client()
 
 
@@ -23,6 +24,7 @@ const googlClient = new OAuth2Client()
 class UserService {
 
     private userRepo = new UserRepo()
+    private friendRequestRepo = new FriendRequestRepo()
 
     constructor() { }
     async signupService(data: signUpData) {
@@ -427,6 +429,81 @@ class UserService {
         await user.save()
 
         return { data: { profileImage: user.profileImage } }
+    }
+
+    async sendFriendRequest(from: Types.ObjectId, to: Types.ObjectId) {
+        const user = await this.userRepo.findOne({
+            _id: to
+        })
+        if (!user) {
+            throw new NotFoundEXception()
+        }
+        const friendRequest = await this.friendRequestRepo.create({
+            from,
+            to
+        })
+        return {
+            data: {
+                friendRequest
+            }
+        }
+    }
+
+    async listFriendRequest(userId: Types.ObjectId) {
+        const friendRequest = await this.friendRequestRepo.find({
+            $or: [
+                { to: userId },
+                { from: userId },
+            ],
+            status: FriendRequestEnum.pending
+        }, {
+            populate: [
+                {
+                    path: "from",
+                    match: {
+                        _id: {
+                            $ne: userId
+                        }
+                    }
+                },
+                {
+                    path: "to",
+                    match: {
+                        _id: {
+                            $ne: userId
+                        }
+                    }
+                }
+            ]
+        })
+        // const friends = friendRequest.map(req =>{
+        //     return req.to ||req.from
+        // }) //not return null
+        return {
+            data: {
+                friendRequest
+            }
+        }
+    }
+
+    async friendRequestResponse(userId: Types.ObjectId, friendReq: Types.ObjectId, status: FriendRequestEnum.accepted | FriendRequestEnum.rejected) {
+        const friendRequest = await this.friendRequestRepo.findOne({
+            _id: friendReq,
+            to: userId
+        })
+        if (!friendRequest) {
+            throw new NotFoundEXception()
+        }
+        if (friendRequest.status != FriendRequestEnum.pending) {
+            throw new BadRequestEXception("friend request not pending")
+        }
+        friendRequest.status = status
+        await friendRequest.save()
+        return {
+            data: {
+                friendRequest
+            }
+        }
     }
 }
 

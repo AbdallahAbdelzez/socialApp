@@ -5,6 +5,21 @@ export enum StorageTypeEnum {
     HARD,
     MEMORY
 }
+export const image_mime_types = [
+    "image/jpeg",    // .jpg, .jpeg
+    "image/png",     // .png
+    "image/webp",    // .webp
+    "image/gif",     // .gif
+    "image/svg+xml", // .svg
+    "image/avif",    // .avif
+    "image/apng",    // .apng
+    "image/bmp",     // .bmp
+    "image/tiff",    // .tif, .tiff
+    "image/x-icon",  // .ico
+    "image/heic",    // .heic (Apple devices)
+    "image/heif"     // .heif (Apple devices)
+];
+
 
 export const uploadeFile = (
     { dest = "/general", storgeType = StorageTypeEnum.HARD
@@ -35,9 +50,17 @@ export const uploadeFile = (
     } else {
         storage = memoryStorage()
     }
-
+    const fileFilter: multer.Options["fileFilter"] = (req, file, cb) =>{
+        const { mimetype } = file
+        if (!image_mime_types.includes(mimetype)) {
+            cb(new Error("file type not included"))
+        } else {
+            cb(null, true)
+        }
+    }
 
     return multer({
-        storage
+        storage,
+        fileFilter
     })
 }

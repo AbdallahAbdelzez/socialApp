@@ -1,5 +1,6 @@
 import z from "zod"
 import { GenderEnum } from "./user.types"
+import { isObjectId } from "../../utls/validation/validation.utils"
 
 
 
@@ -42,3 +43,10 @@ export const resetPassSchema = {
         path: ["password", "confirmPassword"]
     })
 } 
+
+export const sendFriendRequestSchema ={
+    body:z.strictObject({
+        to:isObjectId()
+    })
+}
+export type sendFriendRequestData = z.infer<typeof sendFriendRequestSchema.body>

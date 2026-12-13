@@ -13,6 +13,11 @@ export class NotFoundEXception extends AppError {
         super(msg, 404)
     }
 }
+export class ForbiddenException extends AppError {
+    constructor(msg: string = "Forbidden") {
+        super(msg, 403)
+    }
+}
 export class BadRequestEXception extends AppError {
     constructor(msg: string = "bad request") {
         super(msg, 400)

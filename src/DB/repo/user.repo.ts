@@ -15,9 +15,9 @@ export class UserRepo extends BaseRepo<IUser> {
     // async create(data: Omit<signUpData, "confirmPassword">) {
     //     return await this.model.create(data);
     // }
-    async create(data: Partial<IUser>) {
-        return await this.model.create(data);
-    }
+    // async create(data: Partial<IUser>) {
+    //     return await this.model.create(data);
+    // }
 
     async findByEmail(email: string) {
         return await this.model.findOne({ email })
