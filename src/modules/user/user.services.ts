@@ -505,6 +505,19 @@ class UserService {
             }
         }
     }
+    async presignerCreate(filename: string, contentType: string, userId: string | Types.ObjectId) {
+        const { key, url } = await s3Services.createPresignedURL({
+            filename,
+            ContentType: contentType,
+            path: `presigned/${userId}/profileImage`
+        })
+        return {
+            data: {
+                key,
+                url
+            }
+        }
+    }
 }
 
 

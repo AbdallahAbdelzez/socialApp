@@ -12,6 +12,7 @@ import { validation } from "../../middlleware/validation.middleWare"
 import { loginSchema, resetPassSchema, sendFriendRequestSchema, signUpSchema } from "./user.validation"
 import { Types } from "mongoose"
 import { fileCheck } from "../../utls/multer/fileCheck"
+import { notificationService } from "../../utls/firebase/notication.services"
 
 
 const createWritePipe = promisify(pipeline)
@@ -40,6 +41,8 @@ export const routes = {
     sendFriendRequest: "/friend-request", //POST
     listFriendRequest: "/friend-request", //GET
     friendReqRes: "/friend-request", //PATCH
+    sendNotification:"/send-notification",
+    presigned:"/presigned"
 }
 
 
@@ -247,9 +250,28 @@ router.route(routes.sendFriendRequest)
             }
         })
     )
+router.post(routes.sendNotification,successRes(async(req,res)=>{
+    const token = req.body.token
+    await notificationService.sendNotification({
+        token,
+        notification:{
+            title:"test",
+            body:"lorem10000"
+        }
+    })
+    return{
+       data:token 
+    }
+}))    
 
-
-
+router.post(routes.presigned, auth, successRes(
+    async (req, res) => {
+        const { data } = await userService.presignerCreate(req.body.filename, req.body.contentType, req.user?._id as Types.ObjectId)
+        return {
+            data
+        }
+    }
+))
 
 
 

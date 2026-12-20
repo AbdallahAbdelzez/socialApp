@@ -65,3 +65,11 @@ export const auth = async (req: Request, res: Response, next: NextFunction) => {
     req.jti = jti
     next()
 }
+export const graphQLAuth = async (authorization: string) => {
+    console.log(authorization)
+    const { jti, user } = await decodeToken({ authorization })
+    return {
+        jti,
+        user
+    }
+}

@@ -22,9 +22,6 @@ export const deCryption = (encryptionedValue: string) => {
     const [iv, cipherText] = encryptionedValue.split(":")
 
     if (!iv || !cipherText) {
-        // errorRes({
-        //     msg:"in_valid encryted value"
-        // })
 
         throw new BadRequestEXception("in_valid encryted value")
     }

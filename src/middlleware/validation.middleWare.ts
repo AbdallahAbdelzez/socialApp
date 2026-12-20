@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express"
 import type { ZodType } from "zod"
 import { ValidationException } from "../utls/error.handel"
-
+import { GraphQLError } from "graphql";
 type ReqKey = "body" | "params" | "query" | "headers"
 type SchemaType = Partial<Record<ReqKey, ZodType>> //Record<K, V> بيعمل object مفاتيحه من K وقيمه من نوع V. يعني تقريباً:
 
@@ -14,7 +14,7 @@ export const validation = (schema: SchemaType) => {
         const validationErrors: object[] = []
 
         for (const key of Object.keys(schema) as ReqKey[]) {
-            const result = schema[key]!.safeParse(req[key]) 
+            const result = schema[key]!.safeParse(req[key])
             if (!result.success) {
                 validationErrors.push({ [key]: result.error.issues })
             }
@@ -28,6 +28,21 @@ export const validation = (schema: SchemaType) => {
         next()
     }
 }
+export const graphQLValidation = async (schema: ZodType, args: Object) => {
+    const result = await schema!.safeParseAsync(args ?? {})
+    if (!result.success) {
+        throw new GraphQLError("validation error", {
+            extensions: {
+                status: 400,
+                validationError: result.error.issues
+            }
+        })
+    }
+}
+
+
+
+
 
 // /*
 //  * ليه for...of مش map؟

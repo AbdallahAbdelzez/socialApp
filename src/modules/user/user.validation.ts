@@ -42,11 +42,15 @@ export const resetPassSchema = {
         error: "password missMatch",
         path: ["password", "confirmPassword"]
     })
-} 
+}
 
-export const sendFriendRequestSchema ={
-    body:z.strictObject({
-        to:isObjectId()
+export const sendFriendRequestSchema = {
+    body: z.strictObject({
+        to: isObjectId()
     })
 }
 export type sendFriendRequestData = z.infer<typeof sendFriendRequestSchema.body>
+
+export const welcomSchema = z.strictObject({
+    name: z.string().min(3)
+})

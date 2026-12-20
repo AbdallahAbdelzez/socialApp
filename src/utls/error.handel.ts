@@ -19,8 +19,8 @@ export class ForbiddenException extends AppError {
     }
 }
 export class BadRequestEXception extends AppError {
-    constructor(msg: string = "bad request") {
-        super(msg, 400)
+    constructor(msg: string = "Bad request", details?: unknown) {
+        super(msg, 400, details)
     }
 }
 export class UnAuthorizedEXception extends AppError {
